@@ -1,0 +1,16 @@
+[project]
+name = "notes-api"
+version = "0.1.0"
+description = "HTTP API for notes."
+requires-python = ">=3.13"
+dependencies = [
+    "notes-core",
+    "fastapi[standard]>=0.115",
+]
+
+[tool.uv.sources]
+notes-core = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

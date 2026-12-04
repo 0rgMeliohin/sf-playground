@@ -1,0 +1,10 @@
+[project]
+name = "notes-core"
+version = "0.1.0"
+description = "Note model and storage."
+requires-python = ">=3.13"
+dependencies = []
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

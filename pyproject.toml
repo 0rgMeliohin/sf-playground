@@ -1,0 +1,38 @@
+[project]
+name = "sf-playground"
+version = "0.0.0"
+description = "Sample monorepo the Software Factory works on."
+requires-python = ">=3.13"
+dependencies = []
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["packages/*", "services/*", "apps/*"]
+
+[tool.uv.sources]
+notes-core = { workspace = true }
+notes-api = { workspace = true }
+notes-cli = { workspace = true }
+
+[dependency-groups]
+dev = [
+    "notes-core",
+    "notes-api",
+    "notes-cli",
+    "pytest>=8.3",
+    "ruff>=0.8",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+include = ["*.py"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["packages", "services", "apps"]
+addopts = "--import-mode=importlib"

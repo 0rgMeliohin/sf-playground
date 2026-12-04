@@ -1,0 +1,16 @@
+[project]
+name = "notes-cli"
+version = "0.1.0"
+description = "Command-line notes."
+requires-python = ">=3.13"
+dependencies = ["notes-core"]
+
+[project.scripts]
+notes = "notes_cli.main:main"
+
+[tool.uv.sources]
+notes-core = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
