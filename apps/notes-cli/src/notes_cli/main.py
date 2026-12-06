@@ -34,7 +34,10 @@ def main(argv: list[str] | None = None) -> int:
             note = store.add(args.title, args.body, args.tag)
             print(f"added #{note.id}")
         elif args.command in ("list", "search"):
-            notes = store.list(tags=args.tag) if args.command == "list" else store.search(args.query)
+            if args.command == "list":
+                notes = store.list(tags=args.tag)
+            else:
+                notes = store.search(args.query)
             for n in notes:
                 tags = f"  [{', '.join(n.tags)}]" if n.tags else ""
                 print(f"#{n.id}  {n.title}{tags}")
