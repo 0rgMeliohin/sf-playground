@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Protocol
 
@@ -10,7 +11,7 @@ from notes_core.models import Note, NoteNotFound
 class NoteStore(Protocol):
     def add(self, title: str, body: str = "", tags: list[str] | None = None) -> Note: ...
     def get(self, note_id: int) -> Note: ...
-    def list(self, tag: str | None = None) -> list[Note]: ...
+    def list(self, tag: str | None = None, tags: Sequence[str] | None = None) -> list[Note]: ...
     def search(self, query: str) -> list[Note]: ...
     def delete(self, note_id: int) -> None: ...
 
@@ -33,9 +34,11 @@ class MemoryStore:
         except KeyError:
             raise NoteNotFound(note_id) from None
 
-    def list(self, tag: str | None = None) -> list[Note]:
+    def list(self, tag: str | None = None, tags: Sequence[str] | None = None) -> list[Note]:
+        given = ([] if tag is None else [tag]) + list(tags or [])
+        wanted = {t.strip().lower() for t in given} - {""}
         notes = sorted(self._notes.values(), key=lambda n: n.id)
-        return [n for n in notes if tag is None or tag.lower() in n.tags]
+        return [n for n in notes if wanted.issubset(n.tags)]
 
     def search(self, query: str) -> list[Note]:
         return [n for n in self.list() if n.matches(query)]
