@@ -19,7 +19,7 @@ def main(argv: list[str] | None = None) -> int:
     add.add_argument("--body", default="")
     add.add_argument("--tag", action="append", default=[])
     ls = sub.add_parser("list", help="list notes")
-    ls.add_argument("--tag")
+    ls.add_argument("--tag", action="append", default=[])
     find = sub.add_parser("search", help="search notes")
     find.add_argument("query")
     for name in ("show", "delete"):
@@ -34,7 +34,7 @@ def main(argv: list[str] | None = None) -> int:
             note = store.add(args.title, args.body, args.tag)
             print(f"added #{note.id}")
         elif args.command in ("list", "search"):
-            notes = store.list(tag=args.tag) if args.command == "list" else store.search(args.query)
+            notes = store.list(tags=args.tag) if args.command == "list" else store.search(args.query)
             for n in notes:
                 tags = f"  [{', '.join(n.tags)}]" if n.tags else ""
                 print(f"#{n.id}  {n.title}{tags}")
