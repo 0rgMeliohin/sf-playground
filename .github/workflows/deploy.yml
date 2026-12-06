@@ -1,0 +1,24 @@
+# Demo CD for Software Factory's deployment tracking: nothing is shipped.
+# The job names the `staging` environment, so GitHub records a deployment of each
+# commit pushed to main, which the factory watches to mark tasks as deployed.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  staging:
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "Deploying notes-api ${GITHUB_SHA::7} to staging (demo, nothing is shipped)"
