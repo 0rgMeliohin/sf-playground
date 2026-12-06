@@ -37,3 +37,28 @@ def test_json_store_persists(tmp_path: Path) -> None:
     reloaded = JsonFileStore(path)
     assert reloaded.get(note.id) == note
     assert reloaded.add("Next").id == note.id + 1
+
+
+def _tagged_store() -> MemoryStore:
+    store = MemoryStore()
+    store.add("ab", tags=["a", "b"])
+    store.add("a", tags=["a"])
+    store.add("bc", tags=["b", "c"])
+    return store
+
+
+def test_list_tags_requires_all() -> None:
+    assert [n.title for n in _tagged_store().list(tags=["a", "b"])] == ["ab"]
+
+
+def test_list_tag_argument_kept() -> None:
+    store = _tagged_store()
+    assert [n.title for n in store.list(tag="a")] == ["ab", "a"]
+    assert [n.title for n in store.list(tag="a", tags=["b"])] == ["ab"]
+
+
+def test_list_blank_tags_ignored_and_normalized() -> None:
+    store = _tagged_store()
+    assert len(store.list(tags=["  "])) == 3
+    assert len(store.list(tag="", tags=[])) == 3
+    assert [n.title for n in store.list(tags=[" A ", "a", "B"])] == ["ab"]
