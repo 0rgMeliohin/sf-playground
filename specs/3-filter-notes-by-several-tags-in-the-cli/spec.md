@@ -39,7 +39,7 @@ Users of the `notes` CLI and the notes HTTP API can filter the note list by only
 ## Acceptance criteria
 
 ### AC-1: CLI requires all repeated tags
-Given notes #1 tagged `work`, `urgent`; #2 tagged `work`; #3 tagged `urgent`
+Suppose notes #1 tagged `work`, `urgent`; #2 tagged `work`; #3 tagged `urgent`
 When the user runs `notes list --tag work --tag urgent`
 Then stdout is exactly `#1  <title>  [urgent, work]` followed by a newline, and the exit code is 0
 
