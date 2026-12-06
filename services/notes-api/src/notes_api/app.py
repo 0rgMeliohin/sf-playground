@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Annotated, Self
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Query
 from notes_core import MemoryStore, Note, NoteNotFound, NoteStore
 from pydantic import BaseModel, Field
 
@@ -38,11 +38,13 @@ def create_app(store: NoteStore | None = None) -> FastAPI:
         return NoteOut.of(s.add(data.title, data.body, data.tags))
 
     @app.get("/notes")
-    def list_notes(s: Store, tag: str | None = None, q: str | None = None) -> list[NoteOut]:
-        notes = s.search(q) if q else s.list(tag=tag)
-        if q and tag:
-            notes = [n for n in notes if tag.lower() in n.tags]
-        return [NoteOut.of(n) for n in notes]
+    def list_notes(
+        s: Store, tag: Annotated[list[str] | None, Query()] = None, q: str | None = None
+    ) -> list[NoteOut]:
+        if not q:
+            return [NoteOut.of(n) for n in s.list(tags=tag)]
+        wanted = {t.strip().lower() for t in tag or [] if t.strip()}
+        return [NoteOut.of(n) for n in s.search(q) if wanted <= set(n.tags)]
 
     @app.get("/notes/{note_id}")
     def get_note(note_id: int, s: Store) -> NoteOut:
