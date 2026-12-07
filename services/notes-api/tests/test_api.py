@@ -55,3 +55,53 @@ def test_blank_tag_ignored() -> None:
     client = _tagged_client()
     assert len(_titles(client.get("/notes?tag=%20"))) == 3
     assert len(_titles(client.get("/notes?q=ship&tag=%20"))) == 2
+
+
+def _patch_client() -> TestClient:
+    client = TestClient(create_app())
+    client.post("/notes", json={"title": "Old", "body": "text", "tags": ["a"]})
+    return client
+
+
+def test_patch_updates_given_fields() -> None:
+    client = _patch_client()
+    before = client.get("/notes/1").json()
+    r = client.patch("/notes/1", json={"title": "New", "tags": ["B"]})
+    assert r.status_code == 200
+    assert r.json() == {
+        **before,
+        "title": "New",
+        "body": "text",
+        "tags": ["b"],
+    }
+    assert client.get("/notes/1").json() == r.json()
+
+
+def test_patch_clears_body_and_tags() -> None:
+    client = _patch_client()
+    r = client.patch("/notes/1", json={"body": "", "tags": []})
+    assert r.status_code == 200
+    assert r.json()["body"] == ""
+    assert r.json()["tags"] == []
+
+
+def test_patch_empty_and_null_are_noops() -> None:
+    client = _patch_client()
+    before = client.get("/notes/1").json()
+    assert client.patch("/notes/1", json={}).json() == before
+    r = client.patch("/notes/1", json={"title": None, "body": None, "tags": None})
+    assert r.status_code == 200
+    assert r.json() == before
+
+
+def test_patch_unknown_note() -> None:
+    r = _patch_client().patch("/notes/99", json={"title": "x"})
+    assert r.status_code == 404
+    assert r.json() == {"detail": "note not found"}
+
+
+def test_patch_invalid_title() -> None:
+    client = _patch_client()
+    for title in ("", "   "):
+        assert client.patch("/notes/1", json={"title": title}).status_code == 422
+    assert client.get("/notes/1").json()["title"] == "Old"
