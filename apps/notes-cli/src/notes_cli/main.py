@@ -25,7 +25,14 @@ def main(argv: list[str] | None = None) -> int:
     for name in ("show", "delete"):
         cmd = sub.add_parser(name, help=f"{name} a note")
         cmd.add_argument("id", type=int)
+    edit = sub.add_parser("edit", help="edit a note")
+    edit.add_argument("id", type=int)
+    edit.add_argument("--title", default=None)
+    edit.add_argument("--body", default=None)
+    edit.add_argument("--tag", action="append", default=None)
     args = parser.parse_args(argv)
+    if args.command == "edit" and args.title is None and args.body is None and args.tag is None:
+        edit.error("give at least one of --title, --body, --tag")
 
     path = args.file or Path(os.environ.get("NOTES_FILE", DEFAULT_PATH)).expanduser()
     store = JsonFileStore(path)
@@ -47,8 +54,14 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "delete":
             store.delete(args.id)
             print(f"deleted #{args.id}")
+        elif args.command == "edit":
+            store.update(args.id, args.title, args.body, args.tag)
+            print(f"updated #{args.id}")
     except NoteNotFound:
         print(f"note #{args.id} not found", file=sys.stderr)
+        return 1
+    except ValueError as e:
+        print(e, file=sys.stderr)
         return 1
     return 0
 
