@@ -62,3 +62,57 @@ def test_list_blank_tags_ignored_and_normalized() -> None:
     assert len(store.list(tags=["  "])) == 3
     assert len(store.list(tag="", tags=[])) == 3
     assert [n.title for n in store.list(tags=[" A ", "a", "B"])] == ["ab"]
+
+
+def _edit_store() -> MemoryStore:
+    store = MemoryStore()
+    store.add("Old", "text", tags=["a"])
+    return store
+
+
+def test_update_changes_only_given_fields() -> None:
+    store = _edit_store()
+    note = store.update(1, title="New")
+    assert (note.title, note.body, note.tags) == ("New", "text", ["a"])
+    assert store.get(1) == note
+
+
+def test_update_keeps_id_created_at_and_position() -> None:
+    store = _edit_store()
+    store.add("Other")
+    before = store.get(1)
+    note = store.update(1, body="changed")
+    assert note.id == 1
+    assert note.created_at == before.created_at
+    assert [n.id for n in store.list()] == [1, 2]
+
+
+def test_update_replaces_and_normalizes_tags() -> None:
+    store = _edit_store()
+    assert store.update(1, tags=[" B ", "b", "C", " "]).tags == ["b", "c"]
+
+
+def test_update_can_clear_body_and_tags() -> None:
+    note = _edit_store().update(1, body="", tags=[])
+    assert note.body == ""
+    assert note.tags == []
+
+
+def test_update_invalid_title_changes_nothing() -> None:
+    store = _edit_store()
+    with pytest.raises(ValueError, match="title must not be empty"):
+        store.update(1, title="   ", tags=["z"])
+    assert store.get(1).title == "Old"
+    assert store.get(1).tags == ["a"]
+
+
+def test_update_unknown_id() -> None:
+    with pytest.raises(NoteNotFound):
+        MemoryStore().update(99, title="x")
+
+
+def test_json_store_persists_update(tmp_path: Path) -> None:
+    path = tmp_path / "notes.json"
+    JsonFileStore(path).add("Old")
+    JsonFileStore(path).update(1, title="New")
+    assert JsonFileStore(path).get(1).title == "New"

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import dataclasses
 import json
 from collections.abc import Sequence
 from pathlib import Path
@@ -14,6 +15,13 @@ class NoteStore(Protocol):
     def list(self, tag: str | None = None, tags: Sequence[str] | None = None) -> list[Note]: ...
     def search(self, query: str) -> list[Note]: ...
     def delete(self, note_id: int) -> None: ...
+    def update(
+        self,
+        note_id: int,
+        title: str | None = None,
+        body: str | None = None,
+        tags: Sequence[str] | None = None,
+    ) -> Note: ...
 
 
 class MemoryStore:
@@ -47,6 +55,26 @@ class MemoryStore:
         self.get(note_id)
         del self._notes[note_id]
         self._changed()
+
+    def update(
+        self,
+        note_id: int,
+        title: str | None = None,
+        body: str | None = None,
+        tags: Sequence[str] | None = None,
+    ) -> Note:
+        old = self.get(note_id)
+        changes: dict[str, object] = {}
+        if title is not None:
+            changes["title"] = title
+        if body is not None:
+            changes["body"] = body
+        if tags is not None:
+            changes["tags"] = list(tags)
+        note = dataclasses.replace(old, **changes)
+        self._notes[note_id] = note
+        self._changed()
+        return note
 
     def _changed(self) -> None:
         """Hook for stores that persist."""
