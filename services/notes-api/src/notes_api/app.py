@@ -12,6 +12,12 @@ class NoteIn(BaseModel):
     tags: list[str] = []
 
 
+class NoteUpdate(BaseModel):
+    title: str | None = Field(default=None, min_length=1)
+    body: str | None = None
+    tags: list[str] | None = None
+
+
 class NoteOut(BaseModel):
     id: int
     title: str
@@ -52,6 +58,15 @@ def create_app(store: NoteStore | None = None) -> FastAPI:
             return NoteOut.of(s.get(note_id))
         except NoteNotFound:
             raise HTTPException(404, "note not found") from None
+
+    @app.patch("/notes/{note_id}")
+    def update_note(note_id: int, data: NoteUpdate, s: Store) -> NoteOut:
+        try:
+            return NoteOut.of(s.update(note_id, data.title, data.body, data.tags))
+        except NoteNotFound:
+            raise HTTPException(404, "note not found") from None
+        except ValueError:
+            raise HTTPException(422, "title must not be empty") from None
 
     @app.delete("/notes/{note_id}", status_code=204)
     def delete_note(note_id: int, s: Store) -> None:
